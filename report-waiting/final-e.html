@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>报告生成中 · Manulife</title>
+<!-- 方案 E 最终版（单文件，无外部依赖）：Manulife 标志律动 + 卡片顶部进度线 -->
+<style>
+  :root {
+    --green: #00a758; --green-dark: #06874e; --green-mid: #5cd08f; --green-pale: #9fdcbc; --green-soft: #e8f6ee;
+    --ink: #1f2a24; --ink-2: #4a5a51; --ink-3: #8a988f; --line: #e5ece8; --bg: #f5f7f6;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+    color: var(--ink); background: var(--bg); display: flex; flex-direction: column;
+  }
+
+  /* Header */
+  header { height: 72px; flex: none; background: #fff; border-bottom: 1px solid var(--line); display: flex; align-items: center; justify-content: space-between; padding: 0 40px; position: relative; z-index: 5; }
+  .brand { display: flex; align-items: center; gap: 12px; font-size: 22px; font-weight: 600; color: #222; }
+  .brand svg { width: 26px; height: 24px; }
+
+  /* Language switch */
+  .lang { position: relative; }
+  .lang-btn { display: flex; align-items: center; gap: 10px; border: 1px solid transparent; background: transparent; border-radius: 8px; padding: 6px 10px 6px 12px; cursor: pointer; font-family: inherit; font-size: 15px; font-weight: 500; color: var(--ink); letter-spacing: .5px; transition: background .2s, border-color .2s; }
+  .lang-btn:hover, .lang.open .lang-btn { background: #f3f6f4; border-color: var(--line); }
+  .lang-btn .caret { width: 0; height: 0; border-left: 5px solid transparent; border-right: 5px solid transparent; border-top: 6px solid #333; transition: transform .2s; }
+  .lang.open .lang-btn .caret { transform: rotate(180deg); }
+  .lang-menu { position: absolute; right: 0; top: calc(100% + 8px); min-width: 140px; background: #fff; border: 1px solid var(--line); border-radius: 10px; padding: 6px; box-shadow: 0 12px 32px -12px rgba(16,60,38,.25); opacity: 0; transform: translateY(-6px); pointer-events: none; transition: opacity .18s ease, transform .18s ease; }
+  .lang.open .lang-menu { opacity: 1; transform: none; pointer-events: auto; }
+  .lang-menu button { width: 100%; display: flex; align-items: center; justify-content: space-between; border: 0; background: transparent; border-radius: 6px; padding: 9px 12px; font-family: inherit; font-size: 14px; color: var(--ink); cursor: pointer; }
+  .lang-menu button:hover { background: #f3f6f4; }
+  .lang-menu button.active { background: var(--green-soft); color: var(--green-dark); font-weight: 600; }
+  .lang-menu button svg { width: 16px; height: 16px; opacity: 0; }
+  .lang-menu button.active svg { opacity: 1; }
+
+  /* Card */
+  main { flex: 1; display: flex; align-items: flex-start; justify-content: center; padding: 64px 20px; }
+  .card { width: 100%; max-width: 640px; background: #fff; border-radius: 16px; border: 1px solid var(--line); box-shadow: 0 12px 40px -16px rgba(16,60,38,.18); overflow: hidden; animation: rise .6s cubic-bezier(.2,.8,.2,1) both; }
+  @keyframes rise { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
+
+  /* Top progress line */
+  .progress { position: relative; height: 4px; background: var(--green-soft); }
+  .progress-fill { position: absolute; left: 0; top: 0; bottom: 0; width: 0; border-radius: 0 4px 4px 0; background: linear-gradient(90deg, var(--green-dark), var(--green), var(--green-mid), var(--green), var(--green-dark)); background-size: 200% 100%; animation: flow 2s linear infinite; transition: width .6s ease; }
+  .progress-fill::after { content: ""; position: absolute; right: -4px; top: 50%; width: 12px; height: 12px; margin-top: -6px; border-radius: 50%; background: radial-gradient(circle, rgba(0,167,88,.6), transparent 70%); }
+  @keyframes flow { to { background-position: -200% 0; } }
+
+  .card-body { padding: 56px 40px 40px; display: flex; flex-direction: column; align-items: center; text-align: center; }
+
+  /* Logo loader */
+  .logo-loader { position: relative; height: 96px; display: flex; align-items: flex-end; gap: 14px; margin-bottom: 30px; }
+  .logo-loader i { display: block; width: 18px; height: 88px; background: var(--green); clip-path: polygon(0 18%, 100% 0, 100% 100%, 0 100%); transform-origin: bottom; border-radius: 0 0 2px 2px; animation: wave 1.4s cubic-bezier(.45,0,.55,1) infinite; }
+  .logo-loader i:nth-child(2) { animation-delay: .18s; }
+  .logo-loader i:nth-child(3) { animation-delay: .36s; }
+  @keyframes wave { 0%,100% { transform: scaleY(.45); background: var(--green-pale); } 50% { transform: scaleY(1); background: var(--green); } }
+  .logo-loader .shadow { position: absolute; left: 50%; bottom: -12px; width: 80px; height: 8px; margin-left: -40px; border-radius: 50%; background: radial-gradient(ellipse, rgba(6,135,78,.18), transparent 70%); }
+
+  h1 { font-size: 24px; font-weight: 700; letter-spacing: .3px; line-height: 1.4; }
+  h1 .dots span { display: inline-block; animation: blink 1.4s infinite both; }
+  h1 .dots span:nth-child(2) { animation-delay: .2s; }
+  h1 .dots span:nth-child(3) { animation-delay: .4s; }
+  @keyframes blink { 0%,80%,100% { opacity: .2; } 40% { opacity: 1; } }
+  .subtitle { margin-top: 10px; font-size: 14.5px; line-height: 1.7; color: var(--ink-2); max-width: 460px; }
+  .pct { margin-top: 22px; font-size: 13px; letter-spacing: 1px; color: var(--ink-3); font-variant-numeric: tabular-nums; }
+  .pct b { color: var(--green-dark); font-weight: 700; font-size: 15px; }
+
+  /* Complete state */
+  .is-complete .logo-loader i { animation: settle .6s cubic-bezier(.2,1.6,.4,1) both; background: var(--green); }
+  .is-complete .logo-loader i:nth-child(2) { animation-delay: .08s; }
+  .is-complete .logo-loader i:nth-child(3) { animation-delay: .16s; }
+  @keyframes settle { from { transform: scaleY(.5); } to { transform: scaleY(1); } }
+  .is-complete .progress-fill { animation: none; background: var(--green); }
+  .is-complete .progress-fill::after { display: none; }
+  .is-complete h1 .dots { display: none; }
+
+  /* 预览控制（仅本地预览用，正式集成时删除） */
+  .demo { position: fixed; right: 20px; bottom: 20px; background: rgba(31,42,36,.92); color: #fff; border-radius: 12px; padding: 10px 12px; display: flex; gap: 8px; align-items: center; font-size: 12px; }
+  .demo button { border: 0; border-radius: 8px; padding: 6px 10px; font-size: 12px; cursor: pointer; background: #fff; color: var(--ink); font-family: inherit; }
+  .demo button.primary { background: var(--green); color: #fff; }
+
+  @media (max-width: 640px) { header { padding: 0 20px; } .card-body { padding: 40px 22px 32px; } }
+  @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .001ms !important; animation-iteration-count: 1 !important; transition-duration: .001ms !important; } }
+</style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <svg viewBox="0 0 26 24" aria-hidden="true">
+        <path d="M2 4 L6 2 L6 22 L2 22 Z" fill="#00a758"/><path d="M10 4 L14 2 L14 22 L10 22 Z" fill="#00a758"/><path d="M18 4 L22 2 L22 22 L18 22 Z" fill="#00a758"/>
+      </svg>
+      Manulife
+    </div>
+    <div class="lang" id="lang">
+      <button class="lang-btn" id="langBtn" aria-haspopup="listbox" aria-expanded="false"><span id="langCode">ZH</span><i class="caret"></i></button>
+      <div class="lang-menu" role="listbox">
+        <button data-lang="zh" class="active">中文<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5L20 7"/></svg></button>
+        <button data-lang="en">English<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5L20 7"/></svg></button>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <section class="card" role="status" aria-live="polite">
+      <div class="progress" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="bar"><div class="progress-fill" id="fill"></div></div>
+      <div class="card-body">
+        <div class="logo-loader" aria-hidden="true"><i></i><i></i><i></i><span class="shadow"></span></div>
+        <h1 id="title">正在为您生成面试报告<span class="dots"><span>.</span><span>.</span><span>.</span></span></h1>
+        <p class="subtitle" id="subtitle"></p>
+        <div class="pct"><b id="pct">0</b> %</div>
+      </div>
+    </section>
+  </main>
+
+  <div class="demo"><span>预览控制</span><button class="primary" id="btnDone">模拟完成</button><button id="btnReset">重置</button></div>
+
+<script>
+(function () {
+  const I18N = {
+    zh: { code: 'ZH', html: 'zh-CN', pageTitle: '报告生成中 · Manulife',
+      loading: ['正在为您生成面试报告', 'AI 正在综合分析您的面试表现，通常需要 1–2 分钟。请勿关闭页面，完成后将自动为您展示报告。'],
+      done: ['您的面试报告已生成', '感谢您的耐心等待，即将为您展示报告。'] },
+    en: { code: 'EN', html: 'en', pageTitle: 'Generating Report · Manulife',
+      loading: ['Generating your interview report', 'Our AI is analyzing your interview performance. This usually takes 1–2 minutes. Please keep this page open — your report will appear automatically when ready.'],
+      done: ['Your interview report is ready', 'Thank you for your patience. Your report will be displayed shortly.'] }
+  };
+  const $ = id => document.getElementById(id);
+  const title = $('title'), subtitle = $('subtitle'), fill = $('fill'), pct = $('pct'), bar = $('bar');
+  const langEl = $('lang'), langBtn = $('langBtn');
+  let lang = 'zh', progress = 0, done = false;
+
+  function render(v) { fill.style.width = v + '%'; pct.textContent = Math.floor(v); bar.setAttribute('aria-valuenow', Math.floor(v)); }
+  function applyText() {
+    const t = I18N[lang], [h, p] = done ? t.done : t.loading;
+    title.firstChild.textContent = h; subtitle.textContent = p;
+    document.documentElement.lang = t.html; document.title = t.pageTitle; $('langCode').textContent = t.code;
+    document.querySelectorAll('.lang-menu button').forEach(b => b.classList.toggle('active', b.dataset.lang === lang));
+  }
+  const closeMenu = () => { langEl.classList.remove('open'); langBtn.setAttribute('aria-expanded', false); };
+  langBtn.onclick = e => { e.stopPropagation(); langBtn.setAttribute('aria-expanded', langEl.classList.toggle('open')); };
+  document.querySelectorAll('.lang-menu button').forEach(b => b.onclick = () => { lang = b.dataset.lang; applyText(); closeMenu(); });
+  document.addEventListener('click', closeMenu);
+
+  // 模拟进度：渐近逼近 95% 后停住，真实完成时补满 100%
+  setInterval(() => {
+    if (done) return;
+    progress += Math.max(0.08, (95 - progress) * 0.035) * (0.6 + Math.random() * 0.8);
+    render(Math.min(progress, 95));
+  }, 400);
+
+  function complete() { if (done) return; done = true; render(100); document.body.classList.add('is-complete'); applyText(); }
+  function reset() { done = false; progress = 0; render(0); document.body.classList.remove('is-complete'); applyText(); }
+
+  window.reportReady = complete;   // 真实项目：报告就绪时调用
+  $('btnDone').onclick = complete; $('btnReset').onclick = reset;
+  applyText(); render(0);
+})();
+</script>
+</body>
+</html>
